@@ -1,0 +1,268 @@
+diff --git a/lib/aurora.cpp b/lib/aurora.cpp
+index 251f6f8..5e98dc8 100644
+--- a/lib/aurora.cpp
++++ b/lib/aurora.cpp
+@@ -32,6 +32,10 @@
+ #include "system_info.hpp"
+ #include "tracy/Tracy.hpp"
+ 
++
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++namespace aurora::auxwin { void draw_panel(const wgpu::RenderPassEncoder&,uint32_t,uint32_t,float); }
++#endif
+ namespace aurora {
+ AuroraConfig g_config;
+ uint32_t g_sdlCustomEventsStart;
+@@ -342,6 +346,10 @@ void end_frame() noexcept {
+           pass.SetBindGroup(0, rmlBindGroup, 0, nullptr);
+           pass.Draw(3);
+         }
++
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++        auxwin::draw_panel(pass,currentTexture.GetWidth(),currentTexture.GetHeight(),viewport.top);
++#endif
+         pass.End();
+       }
+       {
+diff --git a/lib/aux_window.cpp b/lib/aux_window.cpp
+index 332af7a..8231339 100644
+--- a/lib/aux_window.cpp
++++ b/lib/aux_window.cpp
+@@ -1,3 +1,7 @@
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++#include <aurora/duo.hpp>
++
++#endif
+ #include <aurora/aux_window.hpp>
+ 
+ #ifdef AURORA_ENABLE_GX
+@@ -319,6 +323,10 @@ void destroy() {
+ }
+ 
+ bool is_open() noexcept {
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++  uint32_t w,h; return duo::panel(&w,&h);
++#endif
++
+   std::lock_guard lock{g_mutex};
+   return g_active;
+ }
+@@ -365,6 +373,10 @@ bool take_capture(std::vector<uint8_t>& out, uint32_t* width, uint32_t* height)
+ bool consume_close_request() { return g_closeRequested.exchange(false); }
+ 
+ bool get_surface_size(uint32_t* width, uint32_t* height) {
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++  return duo::panel(width,height);
++#endif
++
+   std::lock_guard lock{g_mutex};
+   if (!g_active || !g_surface) {
+     return false;
+@@ -517,6 +529,34 @@ bool filter_event(const SDL_Event& event) {
+   return true;
+ }
+ 
++
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++void draw_panel(const wgpu::RenderPassEncoder& pass, uint32_t w, uint32_t h, float gameY) {
++  const auto gameHeight=duo::top(w,h);
++  const auto panelHeight=h-gameHeight;
++  if (!panelHeight) return;
++  // Use this frame's captured viewport, even if a newer frame has swapped.
++  const auto y=gameY >= panelHeight ? 0u : gameHeight;
++  Source source;
++  { std::lock_guard lock{g_mutex}; source=g_source; }
++  if (!source.view) return;
++  if (!g_sampler) {
++    const wgpu::SamplerDescriptor desc{.magFilter=wgpu::FilterMode::Linear,.minFilter=wgpu::FilterMode::Linear};
++    g_sampler=webgpu::g_device.CreateSampler(&desc);
++  }
++  const webgpu::TextureWithSampler binding{.view=source.view,.sampler=g_sampler};
++  const auto group=webgpu::create_copy_bind_group(binding);
++  const double keep=1.-g_dim.load();
++  const wgpu::Color blend{keep,keep,keep,1.};
++  const bool dim=keep<0.999 && webgpu::g_CopyDimPipeline!=nullptr;
++  pass.SetPipeline(dim ? webgpu::g_CopyDimPipeline : webgpu::g_CopyPipeline);
++  if (dim) pass.SetBlendConstant(&blend);
++  pass.SetBindGroup(0,group,0,nullptr);
++  pass.SetViewport(0,y,w,panelHeight,0,1);
++  pass.SetScissorRect(0,y,w,panelHeight);
++  pass.Draw(3);
++}
++#endif
+ void present() {
+   // Single critical section for ALL GPU use of the aux surface — acquire,
+   // blit (own encoder + submit), and present. Previously the blit was
+diff --git a/lib/webgpu/gpu.cpp b/lib/webgpu/gpu.cpp
+index 2188eae..96bece4 100644
+--- a/lib/webgpu/gpu.cpp
++++ b/lib/webgpu/gpu.cpp
+@@ -1,3 +1,7 @@
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++#include <aurora/duo.hpp>
++
++#endif
+ #include "gpu.hpp"
+ 
+ #include <algorithm>
+@@ -341,6 +345,13 @@ Viewport calculate_present_viewport(uint32_t surface_width, uint32_t surface_hei
+     return {};
+   }
+ 
++
++  uint32_t gameY = 0;
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++  const auto gameHeight = aurora::duo::top(surface_width,surface_height);
++  if (aurora::duo::swapped.load()) gameY = surface_height - gameHeight;
++  surface_height = gameHeight;
++#endif
+   uint32_t viewport_width = surface_width;
+   uint32_t viewport_height = std::min<uint32_t>(
+       surface_height, std::max<uint32_t>(1u, static_cast<uint32_t>(std::lround(static_cast<double>(viewport_width) *
+@@ -355,7 +366,7 @@ Viewport calculate_present_viewport(uint32_t surface_width, uint32_t surface_hei
+ 
+   return {
+       .left = static_cast<float>((surface_width - viewport_width) / 2),
+-      .top = static_cast<float>((surface_height - viewport_height) / 2),
++      .top = static_cast<float>(gameY + (surface_height - viewport_height) / 2),
+       .width = static_cast<float>(viewport_width),
+       .height = static_cast<float>(viewport_height),
+       .znear = 0.f,
+diff --git a/lib/window.cpp b/lib/window.cpp
+index 2a3625b..d9d5443 100644
+--- a/lib/window.cpp
++++ b/lib/window.cpp
+@@ -1,3 +1,7 @@
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++#include <aurora/duo.hpp>
++#include <cmath>
++#endif
+ #include "window.hpp"
+ 
+ #ifdef AURORA_ENABLE_GX
+@@ -192,7 +196,62 @@ void sync_paused() {
+   });
+ }
+ 
++
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++
++static bool panel_event(const SDL_Event& e) {
++  struct Finger { SDL_FingerID id; float x,y; bool active; };
++  static Finger f[2]{};
++  static bool pinching=false;
++  static uint64_t last=0;
++  uint32_t w,h;
++  auto touch=duo::touch.load();
++  const bool panel=duo::panel(&w,&h);
++  const uint64_t size=(uint64_t(w)<<32)|h;
++  static bool lastSwap=false;
++  const bool swapped=duo::swapped.load();
++  if (last!=size || lastSwap!=swapped) {
++    lastSwap=swapped;
++    if (touch && f[0].active) touch(3,0,0);
++    f[0]=f[1]={}; pinching=false; last=size;
++  }
++  if (!panel || !touch) return false;
++  if (e.type!=SDL_EVENT_FINGER_DOWN && e.type!=SDL_EVENT_FINGER_UP &&
++      e.type!=SDL_EVENT_FINGER_CANCELED && e.type!=SDL_EVENT_FINGER_MOTION) return false;
++  const auto& t=e.tfinger;
++  const uint32_t fullHeight=uint32_t(duo::pixels.load());
++  const float y=t.y*fullHeight-(swapped ? 0u : fullHeight-h);
++  int i=f[0].active && f[0].id==t.fingerID ? 0 :
++        f[1].active && f[1].id==t.fingerID ? 1 : -1;
++  if (e.type==SDL_EVENT_FINGER_DOWN) {
++    if (y<0 || y>=h) return false;
++    if (f[0].active && f[1].active) return true;
++    i=f[0].active ? 1 : 0;
++    f[i]={t.fingerID,t.x*w,y,true};
++    if (f[0].active && f[1].active) {
++      pinching=true; touch(3,0,0);
++    } else touch(0,t.x,y/h);
++    return true;
++  }
++  if (i<0) return false;
++  auto distance=[] {return std::hypot(f[0].x-f[1].x,f[0].y-f[1].y);};
++  float old=distance();
++  f[i].x=t.x*w; f[i].y=y;
++  bool end=e.type!=SDL_EVENT_FINGER_MOTION;
++  if (!pinching) touch(end ? (e.type==SDL_EVENT_FINGER_UP?2:3):1,t.x,std::clamp(y/h,0.f,1.f));
++  else if (!end && f[0].active && f[1].active && old>4 && distance()>4) {
++    if (auto zoom=duo::zoom.load()) zoom(distance()/old);
++  }
++  if (end) f[i].active=false;
++  if (!f[0].active && !f[1].active) pinching=false;
++  return true;
++}
++#endif
+ void process_event(SDL_Event& event) {
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++  if (panel_event(event)) return;
++#endif
++
+   const bool primaryWindow = targets_primary_window(&event);
+   if (primaryWindow) {
+ #ifdef AURORA_ENABLE_GX
+@@ -425,7 +484,12 @@ void show_window() {
+ 
+ bool initialize() {
+   /* We don't want to initialize anything input related here, otherwise the add events will get lost to the void */
+-  TRY(SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight"), "Error setting {}: {}", SDL_HINT_ORIENTATIONS,
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++  constexpr auto orientations = "Portrait LandscapeLeft LandscapeRight";
++#else
++  constexpr auto orientations = "LandscapeLeft LandscapeRight";
++#endif
++  TRY(SDL_SetHint(SDL_HINT_ORIENTATIONS, orientations), "Error setting {}: {}", SDL_HINT_ORIENTATIONS,
+       SDL_GetError());
+   TRY(SDL_InitSubSystem(SDL_INIT_EVENTS | SDL_INIT_VIDEO), "Error initializing SDL: {}", SDL_GetError());
+   time::internal::set_pause_reason(time::internal::PauseReason::Surface,
+@@ -472,6 +536,11 @@ AuroraWindowSize get_window_size() {
+ 
+   int fb_w = native_fb_w;
+   int fb_h = native_fb_h;
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++  duo::pixels = (uint64_t(native_fb_w)<<32) | uint32_t(native_fb_h);
++  fb_h = duo::top(native_fb_w,native_fb_h);
++#endif
++
+   if (g_frameBufferScale > 0.f) {
+     const auto [baseW, baseH] = vi::configured_fb_size();
+     const auto [scaledW, scaledH] =
+@@ -615,3 +684,9 @@ extern "C" JNIEXPORT void JNICALL Java_dev_encounter_aurora_AuroraSurface_native
+   aurora::window::set_surface_ready(ready == JNI_TRUE);
+ }
+ #endif
++
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++void aurora::duo::set_enabled(bool on) {
++  if (enabled.exchange(on)!=on) aurora::window::request_frame_buffer_resize();
++}
++#endif
+diff --git a/include/aurora/duo.hpp b/include/aurora/duo.hpp
+new file mode 100644
+index 0000000..aab579c
+--- /dev/null
++++ b/include/aurora/duo.hpp
+@@ -0,0 +1,21 @@
++#pragma once
++#include <atomic>
++#include <cstdint>
++namespace aurora::duo {
++inline std::atomic<bool> swapped{false};
++inline std::atomic<bool> enabled{true};
++inline std::atomic<uint64_t> pixels{0};
++inline std::atomic<void(*)(int,float,float)> touch{nullptr};
++inline std::atomic<void(*)(float)> zoom{nullptr};
++inline uint32_t top(uint32_t w,uint32_t h) {
++  return enabled && w && h>w ? (h+1)/2 : h;
++}
++inline bool panel(uint32_t* width, uint32_t* height) {
++  const auto size = pixels.load();
++  *width = size >> 32;
++  const auto h = uint32_t(size);
++  *height = h - top(*width,h);
++  return *height != 0;
++}
++void set_enabled(bool on);
++}

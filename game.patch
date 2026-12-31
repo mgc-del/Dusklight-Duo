@@ -1,0 +1,110 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 5217a39..1e99df9 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -751,3 +751,8 @@ if (DUSK_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
+     enable_testing()
+     add_subdirectory(tests)
+ endif ()
++
++# The bundled randomizer resolves this local function by source path.
++if(IOS)
++  set_property(SOURCE src/d/actor/d_a_npc_ks.cpp APPEND PROPERTY COMPILE_OPTIONS -g)
++endif()
+diff --git a/platforms/ios/Info.plist.in b/platforms/ios/Info.plist.in
+index 9a9025b..4304162 100644
+--- a/platforms/ios/Info.plist.in
++++ b/platforms/ios/Info.plist.in
+@@ -67,6 +67,7 @@
+     <string>UIStatusBarStyleDarkContent</string>
+     <key>UISupportedInterfaceOrientations</key>
+     <array>
++        <string>UIInterfaceOrientationPortrait</string>
+         <string>UIInterfaceOrientationLandscapeLeft</string>
+         <string>UIInterfaceOrientationLandscapeRight</string>
+     </array>
+diff --git a/src/dusk/dualscreen.cpp b/src/dusk/dualscreen.cpp
+index 1c86f26..5fb99ad 100644
+--- a/src/dusk/dualscreen.cpp
++++ b/src/dusk/dualscreen.cpp
+@@ -1,3 +1,7 @@
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++#include <aurora/duo.hpp>
++
++#endif
+ #include "dusk/dualscreen.h"
+ 
+ #include "dusk/companion.h"
+@@ -61,7 +65,7 @@ bool s_leftGameplay = false;
+ bool s_lowLifeLatch = false;
+ // Second physical display present? Android reports via setDisplayAvailable;
+ // desktop opens its own window on demand.
+-#if defined(TARGET_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
++#if defined(TARGET_ANDROID) || defined(__ANDROID__) || defined(ANDROID) || defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__)
+ std::atomic<bool> s_displayAvailable{false};
+ #else
+ std::atomic<bool> s_displayAvailable{true};
+@@ -122,6 +126,11 @@ void stampOpaqueAlpha() {
+ // Open or close the second OS window to match the setting, and honor a
+ // user-initiated close of that window.
+ void updateAuxWindow(bool enabled) {
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++    (void)enabled;
++    return;
++#endif
++
+ #if defined(TARGET_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
+     // On Android the aux surface lifecycle is driven by DuskActivity's
+     // Presentation on the secondary display; just blank it when disabled.
+@@ -1489,6 +1498,18 @@ static void pollAndServeIconRequests() {
+ #endif  // DUSK_PHONE_SPIKE_STATE
+ 
+ void beginHudCapture() {
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++    aurora::duo::touch = &companion::touchEvent;
++    aurora::duo::zoom = &companion::pinchZoom;
++    aurora::duo::set_enabled(getSettings().game.dualScreen.getValue());
++    uint32_t w, h;
++    const bool available=aurora::duo::panel(&w,&h);
++    if (available != s_displayAvailable.load()) {
++        if (!available) aurora::auxwin::set_source({},0,0);
++        setDisplayAvailable(available);
++    }
++#endif
++
+ #if DUSK_COMPANION_CAPTURE
+     pollScreenshot();
+ #endif
+@@ -1736,7 +1757,13 @@ void endHudCapture() {
+ // window has no launcher to hand the choice to. Defined here so the call sites
+ // need no platform guard of their own — android_aux_display.cpp supplies the
+ // real one.
+-void publishSwapPreference(bool) {}
++void publishSwapPreference(bool value) {
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++    aurora::duo::swapped.store(value);
++#else
++    (void)value;
++#endif
++}
+ #endif
+ 
+ bool hudOnCompanion() {
+diff --git a/src/dusk/ui/settings.cpp b/src/dusk/ui/settings.cpp
+index 95c2a00..47c0e44 100644
+--- a/src/dusk/ui/settings.cpp
++++ b/src/dusk/ui/settings.cpp
+@@ -1431,6 +1431,13 @@ SettingsWindow::SettingsWindow(bool prelaunch) : mPrelaunch(prelaunch) {
+                     "off Minimal HUD.");
+             });
+ 
++#ifdef __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
++        config_bool_select(leftPane, rightPane, getSettings().game.dualScreenSwap,
++            {
++                .key = "Swap Screens",
++                .helpText = "Put the dashboard above gameplay in portrait. Landscape stays full screen.",
++            });
++#endif
+         // Directly below the style row, and only while the second screen is in
+         // use — with no second panel there is nowhere for the game to go.
+         //

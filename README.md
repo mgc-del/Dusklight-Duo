@@ -1,0 +1,44 @@
+<img src="Icon.png" width="88" alt="">
+
+# Twilight Princess · Duo
+
+**Unofficial · iOS 14+ · ARM64 · Source beta 1**
+
+Play Twilight Princess with gameplay and a touch dashboard sharing the display equally in portrait. Turn sideways for a single full-screen view.
+
+![Early gameplay on the development build](Gameplay.png)
+
+## Install on your device
+
+This beta distributes source patches. Download the source ZIP, extract it on a Mac and follow [BUILD.md](BUILD.md) to build your own app. The Home Screen label is **Twilight Princess**.
+
+1. Sign and sideload the IPA.
+2. Put a supported Twilight Princess **GameCube** disc dump you own in Files. Select it in Dusklight’s startup interface.
+3. Load a save and rotate upright. Open **Settings → Gameplay → Dual Screen HUD** to choose Wii U Style or 3DS Style.
+
+Use your own signing setup. [Back up before updating](UPDATING.md).
+
+## Two ways to play
+
+| Control | Effect |
+| --- | --- |
+| Wii U Style | Moves more of the HUD to the dashboard |
+| 3DS Style | Keeps core HUD elements on the game screen |
+| Swap Screens | Puts the dashboard above gameplay in portrait |
+| Map and Items | Pan and pinch the map or drag inventory items to an equip slot |
+
+The public package omits the optional randomizer, cosmetics and Luau modules. No disc image, custom texture pack or save is included. The fork’s Android-specific guide browser is outside the scope of this port.
+
+## Beta coverage
+
+The development build was tried in early gameplay on one device. Fresh-device setup, later areas, long sessions and thermal behavior still need testing. [Report a problem](REPORTING.md).
+
+## Source and credits
+
+[Twilit Realm](https://github.com/TwilitRealm/dusklight) developed Dusklight. [igawa6](https://github.com/igawa6/dusklight/tree/edaf1f405ee8477d2074c36a3fbf0a32aade75c0) created the dual-screen fork, its dashboard and its [Aurora changes](https://github.com/igawa6/aurora/tree/d5d8939c367ef709d1b023d915ea2fc929be42bc). Aurora originates with [Luke Street and contributors](https://github.com/encounter/aurora). The Duo patches add single-display iOS composition, rotation, touch routing and live screen swapping. [Aurora license](LICENSE-Aurora).
+
+Run `bash prepare.sh` to fetch the pinned 2.0.3 / DS 3.0.3 source and apply both patches. See [BUILD.md](BUILD.md).
+
+The upstream game port uses [CC0](LICENSE). See the separate dependency license and [third-party notices](THIRD_PARTY.txt). This is an independent community project. Nintendo and the upstream teams do not sponsor or maintain this release.
+
+The game screenshot illustrates the development build. Game imagery and names belong to their respective owners. The code license does not grant rights to the artwork.
