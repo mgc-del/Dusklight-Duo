@@ -1,10 +1,10 @@
 <img src="Icon.png" width="88" alt="">
 
-# Twilight Princess · Duo
+# Twilight Princess for iPhone Duo
 
 **Unofficial · iOS 14+ · ARM64 · Beta 1**
 
-Play Twilight Princess with gameplay and a touch dashboard sharing the display equally in portrait. Turn sideways for a single full-screen view.
+In portrait, gameplay and the touch dashboard each take up half of the iPhone Duo’s display. Swap them to put either one on top, or turn the phone sideways for full-screen gameplay.
 
 <p align="center">
   <a href="Gameplay.png"><img src="Gameplay.png" width="80%" alt="Landscape gameplay on the Duo"></a><br>
