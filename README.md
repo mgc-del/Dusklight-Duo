@@ -6,7 +6,14 @@
 
 Play Twilight Princess with gameplay and a touch dashboard sharing the display equally in portrait. Turn sideways for a single full-screen view.
 
-![Early gameplay on the development build](Gameplay.png)
+<p align="center">
+  <a href="Gameplay.png"><img src="Gameplay.png" width="80%" alt="Landscape gameplay on the Duo"></a><br>
+  <a href="Portrait.png"><img src="Portrait.png" width="32%" alt="Portrait dual-screen layout on the Duo"></a>
+  <a href="Swapped.png"><img src="Swapped.png" width="32%" alt="Portrait with screen order reversed"></a>
+  <a href="WiiU.png"><img src="WiiU.png" width="32%" alt="Wii U Style with health and button prompts on the lower screen"></a>
+</p>
+
+*Duo development build. Below the landscape view, compare 3DS Style, swapped screens and Wii U Style from left to right.*
 
 ## Install on your device
 
@@ -45,4 +52,4 @@ Run `bash prepare.sh` to fetch the pinned 2.0.3 / DS 3.0.3 source and apply both
 
 The upstream game port uses [CC0](LICENSE). See the separate dependency license and [third-party notices](THIRD_PARTY.txt). This is an independent community project. Nintendo and the upstream teams do not sponsor or maintain this release.
 
-The game screenshot illustrates the development build. Game imagery and names belong to their respective owners. The code license does not grant rights to the artwork.
+Game imagery and names belong to their respective owners. The code license does not grant rights to the artwork.
