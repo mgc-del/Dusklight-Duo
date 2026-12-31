@@ -2,7 +2,7 @@
 
 # Twilight Princess · Duo
 
-**Unofficial · iOS 14+ · ARM64 · Source beta 1**
+**Unofficial · iOS 14+ · ARM64 · Beta 1**
 
 Play Twilight Princess with gameplay and a touch dashboard sharing the display equally in portrait. Turn sideways for a single full-screen view.
 
@@ -10,7 +10,11 @@ Play Twilight Princess with gameplay and a touch dashboard sharing the display e
 
 ## Install on your device
 
-This beta distributes source patches. Download the source ZIP, extract it on a Mac and follow [BUILD.md](BUILD.md) to build your own app. The Home Screen label is **Twilight Princess**.
+**[Download unsigned IPA](https://github.com/mgc-del/Dusklight-Duo/releases/download/v0.1.0-beta.1/Dusklight-Duo-v0.1.0-beta.1-unsigned.ipa)** · [SHA-256 checksum](https://github.com/mgc-del/Dusklight-Duo/releases/download/v0.1.0-beta.1/SHA256SUMS.txt)
+
+Sign the IPA before sideloading. Back up existing saves first. The packaged IPA passed static checks and temporary signing, but a fresh install has not been tested. Early gameplay testing used a development build.
+
+For a local build, follow [BUILD.md](BUILD.md). The Home Screen label is **Twilight Princess**.
 
 1. Sign and sideload the IPA.
 2. Put a supported Twilight Princess **GameCube** disc dump you own in Files. Select it in Dusklight’s startup interface.
