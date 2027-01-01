@@ -4,7 +4,9 @@
 
 **Unofficial · iOS 14+ · ARM64 · Beta 1**
 
-In portrait, gameplay and the touch dashboard each take up half of the iPhone Duo’s display. Swap them to put either one on top, or turn the phone sideways for full-screen gameplay.
+This iOS build of Dusklight brings dual-screen play to The Legend of Zelda: Twilight Princess on iPhone Duo. Download the unsigned IPA, sign it for your device and load your own supported GameCube disc dump.
+
+In portrait, gameplay and the touch dashboard each take up half the display. Tap through Items, Map and Collection, swap the screens, or turn the phone sideways for full-screen gameplay.
 
 <p align="center">
   <a href="Gameplay.png"><img src="Gameplay.png" width="80%" alt="Landscape gameplay on the Duo"></a><br>
@@ -53,3 +55,7 @@ Run `bash prepare.sh` to fetch the pinned 2.0.3 / DS 3.0.3 source and apply both
 The upstream game port uses [CC0](LICENSE). See the separate dependency license and [third-party notices](THIRD_PARTY.txt). This is an independent community project. Nintendo and the upstream teams do not sponsor or maintain this release.
 
 Game imagery and names belong to their respective owners. The code license does not grant rights to the artwork.
+
+## More Zelda projects for iPhone Duo
+
+[Wind Waker HD](https://github.com/mgc-del/WindWakerHD-Duo) · [Majora's Mask](https://github.com/mgc-del/2Ship-Duo)
